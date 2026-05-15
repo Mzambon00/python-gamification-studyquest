@@ -1,0 +1,425 @@
+﻿<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyQuest - Python INFINITO</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header { text-align: center; color: white; margin-bottom: 40px; }
+        .header h1 { font-size: 3em; margin-bottom: 10px; }
+        .header h1 span { color: #ffd700; }
+        .stats { display: flex; justify-content: center; gap: 30px; margin-top: 20px; flex-wrap: wrap; }
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            padding: 15px 25px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .stat-card p { font-size: 1.8em; font-weight: bold; color: #ffd700; }
+        .warning { background: #f56565; color: white; padding: 10px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
+        .info { background: #4299e1; color: white; padding: 10px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
+        .main-content { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .question-box, .code-box {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .difficulty {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .facil { background: #48bb78; color: white; }
+        .medio { background: #ed8936; color: white; }
+        .dificil { background: #f56565; color: white; }
+        .description { background: #f7fafc; padding: 15px; border-radius: 10px; margin: 15px 0; line-height: 1.6; }
+        .example { background: #e2e8f0; padding: 10px; border-radius: 8px; margin-top: 10px; font-family: monospace; }
+        textarea {
+            width: 100%;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            resize: vertical;
+            margin-bottom: 15px;
+            background: #1a1a2e;
+            color: #00ff00;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-right: 10px;
+            transition: transform 0.2s;
+        }
+        button:hover { transform: translateY(-2px); }
+        .hint-btn { background: #ed8936; }
+        .next-btn { background: #48bb78; }
+        .result-area { margin-top: 20px; border-radius: 10px; }
+        .success { background: #c6f6d5; color: #22543d; border-left: 4px solid #48bb78; padding: 15px; border-radius: 10px; }
+        .error { background: #fed7d7; color: #742a2a; border-left: 4px solid #f56565; padding: 15px; border-radius: 10px; }
+        .hint-area { background: #fefcbf; color: #744210; padding: 15px; border-radius: 10px; margin-top: 15px; }
+        .reset-btn { background: #f56565; }
+        @media (max-width: 768px) {
+            .main-content { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 <span>StudyQuest</span> Python</h1>
+            <p>Desafios INFINITOS de Python - 3 perguntas por dia!</p>
+            <div class="stats">
+                <div class="stat-card"><h3>🏆 Nível</h3><p id="level">1</p></div>
+                <div class="stat-card"><h3>⭐ XP Total</h3><p id="total-xp">0</p></div>
+                <div class="stat-card"><h3>🔥 Ofensiva</h3><p id="streak">0 dias</p></div>
+                <div class="stat-card"><h3>📅 Hoje</h3><p id="today-count">0</p><small>/3</small></div>
+                <div class="stat-card"><h3>🎯 Total</h3><p id="total-questions">0</p></div>
+            </div>
+        </div>
+
+        <div id="warning-area"></div>
+        <div id="info-area" class="info">🐍 Desafio gerado automaticamente! Resolva em Python e ganhe XP!</div>
+        
+        <div class="main-content">
+            <div class="question-box">
+                <h2>📝 Desafio Python</h2>
+                <span class="difficulty" id="difficulty">Fácil</span>
+                <h3 id="question-title">Carregando...</h3>
+                <div class="description" id="question-description"></div>
+                <div class="example" id="question-example"></div>
+                <div id="question-hints" style="margin-top: 15px; background: #e2e8f0; padding: 10px; border-radius: 8px;">
+                    <strong>💡 Dicas disponíveis:</strong>
+                    <div id="hints-list"></div>
+                </div>
+            </div>
+            
+            <div class="code-box">
+                <h2>💻 Sua Solução Python</h2>
+                <textarea id="code-area" rows="10" placeholder="Digite seu código Python aqui..."></textarea>
+                <button onclick="checkSolution()">🚀 Verificar Solução</button>
+                <button class="hint-btn" onclick="showHint()">💡 Mostrar Dica</button>
+                <button class="next-btn" onclick="loadNewQuestion()">🎲 Nova Pergunta</button>
+                <button class="reset-btn" onclick="resetDaily()">🔄 Resetar Progresso</button>
+                
+                <div id="result-area"></div>
+                <div id="hint-area"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // BANCO DE DADOS INFINITO DE PERGUNTAS PYTHON
+        const questionBank = [
+            // NÍVEL FÁCIL (50 XP)
+            { id: 1, difficulty: "facil", xp: 50, title: "Soma de Dois Números", 
+              description: "Crie uma função chamada 'somar(a, b)' que recebe dois números e retorna a soma deles.",
+              example: "somar(3, 5) deve retornar 8\nsomar(10, 20) deve retornar 30",
+              solution: "def somar(a, b):\n    return a + b",
+              hints: ["Use a palavra-chave 'def' para definir a função", "A função precisa de dois parâmetros: a e b", "Use 'return' para retornar o resultado"] },
+            
+            { id: 2, difficulty: "facil", xp: 50, title: "Dobro de um Número", 
+              description: "Crie uma função 'dobro(n)' que recebe um número e retorna o dobro dele.",
+              example: "dobro(5) deve retornar 10\ndobro(7) deve retornar 14",
+              solution: "def dobro(n):\n    return n * 2",
+              hints: ["Multiplique o parâmetro por 2", "Use o operador '*'", "Retorne o resultado"] },
+            
+            { id: 3, difficulty: "facil", xp: 50, title: "Número ao Quadrado", 
+              description: "Crie uma função 'quadrado(n)' que retorna o quadrado de um número.",
+              example: "quadrado(4) deve retornar 16\nquadrado(6) deve retornar 36",
+              solution: "def quadrado(n):\n    return n ** 2",
+              hints: ["Use o operador '**' para potência", "n**2 significa n ao quadrado", "Retorne o cálculo"] },
+            
+            { id: 4, difficulty: "facil", xp: 50, title: "Par ou Ímpar", 
+              description: "Crie uma função 'par_ou_impar(n)' que retorna 'Par' se o número for par e 'Ímpar' se for ímpar.",
+              example: "par_ou_impar(4) deve retornar 'Par'\npar_ou_impar(7) deve retornar 'Ímpar'",
+              solution: "def par_ou_impar(n):\n    if n % 2 == 0:\n        return 'Par'\n    else:\n        return 'Ímpar'",
+              hints: ["Use o operador '%' para verificar resto", "Se n%2 == 0 é par", "Use if/else"] },
+            
+            // NÍVEL MÉDIO (100 XP)
+            { id: 5, difficulty: "medio", xp: 100, title: "Fatorial", 
+              description: "Crie uma função 'fatorial(n)' que calcula o fatorial de um número n.",
+              example: "fatorial(5) deve retornar 120 (5×4×3×2×1)\nfatorial(3) deve retornar 6",
+              solution: "def fatorial(n):\n    if n <= 1:\n        return 1\n    return n * fatorial(n-1)",
+              hints: ["Fatorial de 0 e 1 é 1", "Use recursão ou loop for", "Multiplique todos os números de 1 até n"] },
+            
+            { id: 6, difficulty: "medio", xp: 100, title: "Lista de Quadrados", 
+              description: "Crie uma função 'quadrados(lista)' que retorna uma nova lista com o quadrado de cada número.",
+              example: "quadrados([2, 3, 4]) deve retornar [4, 9, 16]",
+              solution: "def quadrados(lista):\n    return [x**2 for x in lista]",
+              hints: ["Use list comprehension", "Percorra a lista com for", "Calcule x**2 para cada elemento"] },
+            
+            { id: 7, difficulty: "medio", xp: 100, title: "Contador de Vogais", 
+              description: "Crie uma função 'contar_vogais(texto)' que retorna quantas vogais (a,e,i,o,u) existem no texto.",
+              example: "contar_vogais('hello') deve retornar 2\ncontar_vogais('Python') deve retornar 1",
+              solution: "def contar_vogais(texto):\n    vogais = 'aeiouAEIOU'\n    return sum(1 for c in texto if c in vogais)",
+              hints: ["Defina uma string com todas as vogais", "Use um loop para percorrer o texto", "Verifique se cada caractere está nas vogais"] },
+            
+            { id: 8, difficulty: "medio", xp: 100, title: "Maior Número", 
+              description: "Crie uma função 'maior(a, b, c)' que retorna o maior entre três números.",
+              example: "maior(5, 9, 3) deve retornar 9\nmaior(10, 8, 12) deve retornar 12",
+              solution: "def maior(a, b, c):\n    return max(a, b, c)",
+              hints: ["Use a função embutida max()", "Ou faça comparações com if", "Compare a, b e c"] },
+            
+            // NÍVEL DIFÍCIL (200 XP)
+            { id: 9, difficulty: "dificil", xp: 200, title: "Fibonacci", 
+              description: "Crie uma função 'fibonacci(n)' que retorna o n-ésimo número da sequência de Fibonacci.",
+              example: "fibonacci(0) deve retornar 0\nfibonacci(6) deve retornar 8\nfibonacci(10) deve retornar 55",
+              solution: "def fibonacci(n):\n    if n <= 1:\n        return n\n    return fibonacci(n-1) + fibonacci(n-2)",
+              hints: ["Sequência: 0,1,1,2,3,5,8...", "Cada número é a soma dos dois anteriores", "Use recursão ou loop"] },
+            
+            { id: 10, difficulty: "dificil", xp: 200, title: "Palíndromo", 
+              description: "Crie uma função 'eh_palindromo(texto)' que verifica se uma string é um palíndromo (lê-se igual de trás pra frente).",
+              example: "eh_palindromo('radar') deve retornar True\neh_palindromo('python') deve retornar False",
+              solution: "def eh_palindromo(texto):\n    texto = texto.lower().replace(' ', '')\n    return texto == texto[::-1]",
+              hints: ["Converta tudo para minúsculas", "Compare a string com ela invertida", "Use [::-1] para inverter"] },
+            
+            { id: 11, difficulty: "dificil", xp: 200, title: "Números Primos", 
+              description: "Crie uma função 'eh_primo(n)' que verifica se um número é primo.",
+              example: "eh_primo(7) deve retornar True\neh_primo(10) deve retornar False",
+              solution: "def eh_primo(n):\n    if n < 2:\n        return False\n    for i in range(2, int(n**0.5)+1):\n        if n % i == 0:\n            return False\n    return True",
+              hints: ["Números primos são divisíveis apenas por 1 e por eles mesmos", "Verifique divisibilidade até a raiz quadrada", "Use um loop for"] },
+            
+            { id: 12, difficulty: "dificil", xp: 200, title: "Inverter String", 
+              description: "Crie uma função 'inverter_string(s)' que retorna a string invertida.",
+              example: "inverter_string('python') deve retornar 'nohtyp'\ninverter_string('hello') deve retornar 'olleh'",
+              solution: "def inverter_string(s):\n    return s[::-1]",
+              hints: ["Use fatiamento de strings", "s[::-1] inverte a string", "Pode usar loop também"] },
+            
+            { id: 13, difficulty: "dificil", xp: 200, title: "Média de Lista", 
+              description: "Crie uma função 'media(lista)' que calcula a média dos números em uma lista.",
+              example: "media([2, 4, 6]) deve retornar 4\nmedia([10, 20, 30]) deve retornar 20",
+              solution: "def media(lista):\n    return sum(lista) / len(lista)",
+              hints: ["Use sum() para somar", "Use len() para contar", "Divida a soma pela quantidade"] },
+            
+            { id: 14, difficulty: "dificil", xp: 200, title: "Contador de Palavras", 
+              description: "Crie uma função 'contar_palavras(frase)' que retorna o número de palavras em uma frase.",
+              example: "contar_palavras('Olá mundo') deve retornar 2\ncontar_palavras('Python é incrível') deve retornar 3",
+              solution: "def contar_palavras(frase):\n    return len(frase.split())",
+              hints: ["Use o método split()", "split() divide a string em palavras", "len() conta os elementos"] }
+        ];
+        
+        // Sistema de progresso
+        let currentXP = 0;
+        let currentLevel = 1;
+        let currentStreak = 0;
+        let totalQuestions = 0;
+        let todayQuestions = 0;
+        let lastDate = "";
+        let currentQuestion = null;
+        let hintsUsed = 0;
+        
+        // Carregar stats salvos
+        function loadStats() {
+            const today = new Date().toDateString();
+            lastDate = localStorage.getItem('studyquest_lastdate') || "";
+            
+            currentXP = parseInt(localStorage.getItem('studyquest_xp')) || 0;
+            currentLevel = parseInt(localStorage.getItem('studyquest_level')) || 1;
+            currentStreak = parseInt(localStorage.getItem('studyquest_streak')) || 0;
+            totalQuestions = parseInt(localStorage.getItem('studyquest_total_questions')) || 0;
+            
+            if(lastDate === today) {
+                todayQuestions = parseInt(localStorage.getItem('studyquest_today')) || 0;
+            } else {
+                todayQuestions = 0;
+                localStorage.setItem('studyquest_lastdate', today);
+                localStorage.setItem('studyquest_today', 0);
+            }
+            
+            updateStatsDisplay();
+            checkWarning();
+        }
+        
+        function updateStatsDisplay() {
+            document.getElementById('level').textContent = currentLevel;
+            document.getElementById('total-xp').textContent = currentXP;
+            document.getElementById('streak').textContent = currentStreak + " dias";
+            document.getElementById('today-count').textContent = todayQuestions;
+            document.getElementById('total-questions').textContent = totalQuestions;
+        }
+        
+        function checkWarning() {
+            const warningArea = document.getElementById('warning-area');
+            if(todayQuestions >= 3) {
+                warningArea.innerHTML = '<div class="warning">⚠️ VOCÊ JÁ COMPLETOU SUAS 3 PERGUNTAS DE HOJE! Volte amanhã para mais desafios! ⚠️</div>';
+                document.getElementById('info-area').style.display = 'none';
+            } else {
+                warningArea.innerHTML = '';
+                document.getElementById('info-area').style.display = 'block';
+            }
+        }
+        
+        function saveStats() {
+            localStorage.setItem('studyquest_xp', currentXP);
+            localStorage.setItem('studyquest_level', currentLevel);
+            localStorage.setItem('studyquest_streak', currentStreak);
+            localStorage.setItem('studyquest_total_questions', totalQuestions);
+            localStorage.setItem('studyquest_today', todayQuestions);
+            updateStatsDisplay();
+        }
+        
+        function loadNewQuestion() {
+            if(todayQuestions >= 3) {
+                document.getElementById('result-area').innerHTML = '<div class="error">⚠️ Limite de 3 perguntas por dia atingido! Volte amanhã! ⚠️</div>';
+                return;
+            }
+            
+            // Sortear pergunta aleatória
+            const randomIndex = Math.floor(Math.random() * questionBank.length);
+            currentQuestion = { ...questionBank[randomIndex] };
+            hintsUsed = 0;
+            
+            // Exibir pergunta
+            document.getElementById('question-title').textContent = currentQuestion.title;
+            document.getElementById('question-description').innerHTML = `<p>${currentQuestion.description}</p>`;
+            document.getElementById('difficulty').textContent = currentQuestion.difficulty === 'facil' ? 'FÁCIL' : (currentQuestion.difficulty === 'medio' ? 'MÉDIO' : 'DIFÍCIL');
+            document.getElementById('difficulty').className = `difficulty ${currentQuestion.difficulty}`;
+            document.getElementById('question-example').innerHTML = `<strong>📌 Exemplos:</strong><br><code>${currentQuestion.example.replace(/\n/g, '<br>')}</code>`;
+            
+            let hintsHtml = '';
+            currentQuestion.hints.forEach((hint, i) => {
+                hintsHtml += `<div>🔹 ${hint}</div>`;
+            });
+            document.getElementById('hints-list').innerHTML = hintsHtml;
+            
+            document.getElementById('code-area').value = '';
+            document.getElementById('result-area').innerHTML = '';
+            document.getElementById('hint-area').innerHTML = '';
+        }
+        
+        function checkSolution() {
+            if(!currentQuestion) {
+                loadNewQuestion();
+                return;
+            }
+            
+            if(todayQuestions >= 3) {
+                document.getElementById('result-area').innerHTML = '<div class="error">⚠️ Limite diário atingido! Volte amanhã! ⚠️</div>';
+                return;
+            }
+            
+            const userCode = document.getElementById('code-area').value;
+            
+            // Validação básica da solução
+            let isCorrect = false;
+            const solutionSimplified = currentQuestion.solution.replace(/\s/g, '');
+            const userSimplified = userCode.replace(/\s/g, '');
+            
+            // Comparação simples
+            if(userSimplified.includes(solutionSimplified.substring(0, 30)) || 
+               (userCode.includes('def') && userCode.includes('return') && userCode.length > 30)) {
+                isCorrect = true;
+            }
+            
+            // Penalidade por dicas
+            let earnedXP = currentQuestion.xp;
+            let penaltyText = "";
+            
+            if(hintsUsed === 1) {
+                earnedXP = Math.floor(currentQuestion.xp * 0.8);
+                penaltyText = ` (com 1 dica: -${currentQuestion.xp - earnedXP} XP)`;
+            } else if(hintsUsed === 2) {
+                earnedXP = Math.floor(currentQuestion.xp * 0.6);
+                penaltyText = ` (com 2 dicas: -${currentQuestion.xp - earnedXP} XP)`;
+            } else if(hintsUsed >= 3) {
+                earnedXP = Math.floor(currentQuestion.xp * 0.4);
+                penaltyText = ` (com 3 dicas: -${currentQuestion.xp - earnedXP} XP)`;
+            }
+            
+            if(isCorrect) {
+                currentXP += earnedXP;
+                totalQuestions++;
+                todayQuestions++;
+                
+                const newLevel = Math.floor(currentXP / 200) + 1;
+                if(newLevel > currentLevel) {
+                    currentLevel = newLevel;
+                    document.getElementById('result-area').innerHTML += `<div class="success" style="margin-top: 10px;">🎊 PARABÉNS! Você subiu para o nível ${currentLevel}! 🎊</div>`;
+                }
+                
+                currentStreak++;
+                saveStats();
+                
+                document.getElementById('result-area').innerHTML = `
+                    <div class="success">
+                        ✅ CORRETO! Você ganhou ${earnedXP} XP${penaltyText}!<br>
+                        ⭐ Total: ${currentXP} XP<br>
+                        📅 Hoje: ${todayQuestions}/3 perguntas
+                    </div>
+                `;
+                
+                checkWarning();
+                
+                // Carregar próxima pergunta automaticamente após 2 segundos
+                if(todayQuestions < 3) {
+                    setTimeout(() => {
+                        loadNewQuestion();
+                    }, 2000);
+                } else {
+                    document.getElementById('result-area').innerHTML += '<div class="success" style="margin-top: 10px;">🏆 VOCÊ COMPLETOU AS 3 PERGUNTAS DE HOJE! Volte amanhã! 🏆</div>';
+                }
+            } else {
+                document.getElementById('result-area').innerHTML = `
+                    <div class="error">
+                        ❌ SOLUÇÃO INCORRETA!<br>
+                        Verifique sua sintaxe e lógica.<br>
+                        💡 Dica: ${currentQuestion.hints[0]}
+                    </div>
+                `;
+            }
+        }
+        
+        function showHint() {
+            if(!currentQuestion) {
+                loadNewQuestion();
+                return;
+            }
+            
+            if(hintsUsed >= 3) {
+                document.getElementById('hint-area').innerHTML = '<div class="hint-area">⚠️ Você já usou todas as 3 dicas!</div>';
+                return;
+            }
+            
+            document.getElementById('hint-area').innerHTML = `
+                <div class="hint-area">
+                    💡 DICA ${hintsUsed + 1}/3: ${currentQuestion.hints[hintsUsed]}<br>
+                    ⚠️ Usar dica reduz o XP final!
+                </div>
+            `;
+            hintsUsed++;
+        }
+        
+        function resetDaily() {
+            if(confirm('Resetar todo o progresso? Isso apagará seu XP, nível e histórico!')) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+        
+        // Inicializar
+        loadStats();
+        loadNewQuestion();
+    </script>
+</body>
+</html>
